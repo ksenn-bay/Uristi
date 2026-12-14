@@ -2,7 +2,7 @@ import os
 from datetime import timedelta
 from urllib.parse import urlsplit
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
@@ -18,9 +18,10 @@ def create_app(test_config=None) -> Flask:
     app.config.from_mapping(
         SECRET_KEY=os.getenv("SECRET_KEY"),
         DATABASE_URL=os.getenv("DATABASE_URL"),
-        PUBLIC_URL=os.getenv("PUBLIC_URL", "http://127.0.0.1:5000").rstrip("/"),
+        PUBLIC_URL=(os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://127.0.0.1:5000").rstrip("/"),
         MAIL_MODE=os.getenv("MAIL_MODE", "file"),
         MAIL_FROM=os.getenv("MAIL_FROM", "noreply@example.test"),
+        RESEND_API_KEY=os.getenv("RESEND_API_KEY"),
         SMTP_HOST=os.getenv("SMTP_HOST"),
         SMTP_PORT=os.getenv("SMTP_PORT", "587"),
         SMTP_USER=os.getenv("SMTP_USER"),
@@ -55,8 +56,10 @@ def create_app(test_config=None) -> Flask:
     if public_url.scheme != "https" and public_url.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise RuntimeError("Use HTTPS for a public deployment.")
     app.config["SESSION_COOKIE_SECURE"] = public_url.scheme == "https"
-    if app.config["MAIL_MODE"] not in {"file", "smtp"}:
-        raise RuntimeError("MAIL_MODE must be file or smtp.")
+    if app.config["MAIL_MODE"] not in {"file", "smtp", "resend"}:
+        raise RuntimeError("MAIL_MODE must be file, smtp, or resend.")
+    if app.config["MAIL_MODE"] == "resend" and not app.config["RESEND_API_KEY"]:
+        raise RuntimeError("Set RESEND_API_KEY for MAIL_MODE=resend.")
     if app.config["MAIL_MODE"] == "smtp" and not all(
         app.config[key] for key in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM")
     ):
@@ -78,6 +81,10 @@ def create_app(test_config=None) -> Flask:
 
     app.register_blueprint(auth)
 
+    @app.get("/")
+    def home():
+        return render_template("index.html", file_mail=app.config["MAIL_MODE"] == "file")
+
     @app.get("/api/health")
     def health():
         return {"status": "ok"}
@@ -96,7 +103,7 @@ def create_app(test_config=None) -> Flask:
         if request.path in {"/verify-email", "/api/email/verify"}:
             response.headers["Referrer-Policy"] = "origin"
             response.headers["Content-Security-Policy"] = (
-                "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+                "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
             )
         return response
 
