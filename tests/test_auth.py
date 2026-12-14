@@ -162,3 +162,31 @@ def test_delivery_failure_preserves_pending_account_and_allows_retry(app, monkey
         "/api/email/verify", json={"token": token, "password": PASSWORD}
     ).status_code == 204
     assert client.post("/api/login", json=credentials).status_code == 200
+
+
+def test_resend_email_payload(app, monkeypatch):
+    from json import loads
+    from unittest.mock import MagicMock
+
+    from uristi.mail import send_verification_email
+
+    server, _ = app
+    server.config.update(
+        MAIL_MODE="resend",
+        MAIL_FROM="Uristi <notify@example.com>",
+        RESEND_API_KEY="test-key",
+        PUBLIC_URL="https://uristi.example.com",
+    )
+    send_request = MagicMock()
+    monkeypatch.setattr("uristi.mail.urlopen", send_request)
+
+    with server.app_context():
+        send_verification_email(EMAIL, "test-token")
+
+    request = send_request.call_args.args[0]
+    payload = loads(request.data)
+    assert request.full_url == "https://api.resend.com/emails"
+    assert request.method == "POST"
+    assert payload["to"] == [EMAIL]
+    assert payload["from"] == "Uristi <notify@example.com>"
+    assert "https://uristi.example.com/verify-email?token=test-token" in payload["text"]

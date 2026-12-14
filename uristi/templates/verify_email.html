@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Подтверждение почты — Uristi</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='account.css') }}">
 </head>
 <body>
+<main>
   <h1>Подтверждение почты</h1>
   {% if result == "verified" %}
     <p>Почта подтверждена. Теперь вы можете войти.</p>
+    <a href="{{ url_for('home') }}">Перейти ко входу</a>
   {% elif token %}
     {% if result %}
       <p>Проверьте пароль. Если срок ссылки истёк, запросите новое письмо.</p>
@@ -22,6 +25,8 @@
     </form>
   {% else %}
     <p>Ссылка недействительна. Запросите новое письмо.</p>
+    <a href="{{ url_for('home') }}">Вернуться в Uristi</a>
   {% endif %}
+</main>
 </body>
 </html>
