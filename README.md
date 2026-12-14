@@ -37,12 +37,12 @@ gunicorn --workers 1 --bind "0.0.0.0:${PORT:-8000}" 'uristi:create_app()'
 
 ## 2. Проверка полного сценария без фронтенда
 
-Подставьте публичный адрес сервиса вместо `https://<ваш-хост>`. Запросы можно отправлять из Postman. Для необязательного локального запуска ниже используйте `http://127.0.0.1:5000`. В PowerShell команда называется `curl.exe`.
+Подставьте публичный адрес сервиса вместо `https://uristi.example.com`. Запросы можно отправлять из Postman. Для необязательного локального запуска ниже используйте `http://127.0.0.1:5000`. В PowerShell команда называется `curl.exe`.
 
 **Регистрация.** Выполните запрос. Для новых заявок и уже занятых адресов ответ одинаковый, чтобы API не раскрывал список пользователей.
 
 ```bash
-curl -i https://<ваш-хост>/api/register \
+curl -i https://uristi.example.com/api/register \
   -H 'Content-Type: application/json' \
   -d '{"email":"student@mail.ru","password":"demo-password-2026"}'
 ```
@@ -56,14 +56,14 @@ curl -i https://<ваш-хост>/api/register \
 **Вход, профиль и выход.** `-c` сохраняет cookie в файл, `-b` отправляет её серверу. В Postman cookie хранится автоматически.
 
 ```bash
-curl -i -c uristi-cookies.txt https://<ваш-хост>/api/login \
+curl -i -c uristi-cookies.txt https://uristi.example.com/api/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"student@mail.ru","password":"demo-password-2026"}'
 
-curl -i -b uristi-cookies.txt https://<ваш-хост>/api/me
+curl -i -b uristi-cookies.txt https://uristi.example.com/api/me
 
 curl -i -b uristi-cookies.txt -c uristi-cookies.txt \
-  https://<ваш-хост>/api/logout \
+  https://uristi.example.com/api/logout \
   -H 'Content-Type: application/json' -d '{}'
 ```
 
